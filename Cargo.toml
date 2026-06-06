@@ -19,11 +19,3 @@ macroquad = "0.4"
 [features]
 default = ["macroquad"]
 macroquad = ["dep:macroquad"]
-
-[[example]]
-name = "basic"
-path = "examples/basic.rs"
-
-[[example]]
-name = "animated"
-path = "examples/animated.rs"
