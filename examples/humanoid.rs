@@ -20,8 +20,11 @@ async fn main() {
     model.ambient = ::glam::Vec3::splat(0.8);
 
     // ロード情報を出力
-    let anim_names: Vec<String> = model.animation_names()
-        .into_iter().map(String::from).collect();
+    let anim_names: Vec<String> = model
+        .animation_names()
+        .into_iter()
+        .map(String::from)
+        .collect();
     println!("アニメーション数: {}", anim_names.len());
     for (i, name) in anim_names.iter().enumerate() {
         println!("  [{}] {}", i, name);
@@ -46,27 +49,54 @@ async fn main() {
         model.update(dt);
 
         // 位置操作（WASD）
-        if is_key_down(KeyCode::A) { pos_x -= speed * dt; }
-        if is_key_down(KeyCode::D) { pos_x += speed * dt; }
-        if is_key_down(KeyCode::W) { pos_y -= speed * dt; }
-        if is_key_down(KeyCode::S) { pos_y += speed * dt; }
+        if is_key_down(KeyCode::A) {
+            pos_x -= speed * dt;
+        }
+        if is_key_down(KeyCode::D) {
+            pos_x += speed * dt;
+        }
+        if is_key_down(KeyCode::W) {
+            pos_y -= speed * dt;
+        }
+        if is_key_down(KeyCode::S) {
+            pos_y += speed * dt;
+        }
 
         // 回転操作
-        if is_key_down(KeyCode::U) { rot_x += rot_speed * dt; }
-        if is_key_down(KeyCode::O) { rot_x -= rot_speed * dt; }
-        if is_key_down(KeyCode::J) { rot_y -= rot_speed * dt; }
-        if is_key_down(KeyCode::L) { rot_y += rot_speed * dt; }
-        if is_key_down(KeyCode::N) { rot_z += rot_speed * dt; }
-        if is_key_down(KeyCode::M) { rot_z -= rot_speed * dt; }
+        if is_key_down(KeyCode::U) {
+            rot_x += rot_speed * dt;
+        }
+        if is_key_down(KeyCode::O) {
+            rot_x -= rot_speed * dt;
+        }
+        if is_key_down(KeyCode::J) {
+            rot_y -= rot_speed * dt;
+        }
+        if is_key_down(KeyCode::L) {
+            rot_y += rot_speed * dt;
+        }
+        if is_key_down(KeyCode::N) {
+            rot_z += rot_speed * dt;
+        }
+        if is_key_down(KeyCode::M) {
+            rot_z -= rot_speed * dt;
+        }
 
         // スケール操作
-        if is_key_down(KeyCode::Equal) { scale += 100. * dt; }
-        if is_key_down(KeyCode::Minus) { scale = (scale - 100. * dt).max(10.); }
+        if is_key_down(KeyCode::Equal) {
+            scale += 100. * dt;
+        }
+        if is_key_down(KeyCode::Minus) {
+            scale = (scale - 100. * dt).max(10.);
+        }
 
         // リセット
         if is_key_pressed(KeyCode::R) {
-            pos_x = 0.5; pos_y = 0.8;
-            rot_x = 0.; rot_y = 0.; rot_z = 0.;
+            pos_x = 0.5;
+            pos_y = 0.8;
+            rot_x = 0.;
+            rot_y = 0.;
+            rot_z = 0.;
             scale = 200.;
         }
 
@@ -76,42 +106,70 @@ async fn main() {
         let rotation = Quat::from_euler(EulerRot::YXZ, rot_y, rot_x, rot_z);
 
         unsafe {
-            let ctx = macroquad::window::get_internal_gl()
-                .quad_context as *mut dyn ::miniquad::RenderingBackend;
-            model.draw_sprite(
-                &mut *ctx,
-                x, y,
-                rotation,
-                Vec3::splat(scale),
-                sw, sh,
-            );
+            let ctx = macroquad::window::get_internal_gl().quad_context
+                as *mut dyn ::miniquad::RenderingBackend;
+            model.draw_sprite(&mut *ctx, x, y, rotation, Vec3::splat(scale), sw, sh);
         }
 
         // UI
-        draw_text("WASD: 移動  U/O: X回転  J/L: Y回転  N/M: Z回転  +/-: スケール  R: リセット  Esc: 終了",
-            8., 20., 14., WHITE);
-        draw_text(&format!("pos=({:.2}, {:.2})  rot=({:.1}°, {:.1}°, {:.1}°)  scale={:.0}",
-            pos_x, pos_y,
-            rot_x.to_degrees(), rot_y.to_degrees(), rot_z.to_degrees(),
-            scale),
-            8., 40., 14., YELLOW);
-        draw_text(&format!("animations: {}  (1-9で切替)",
-            if anim_names.is_empty() { "なし".to_string() } else { anim_names.join(", ") }),
-            8., 60., 14., GRAY);
+        draw_text(
+            "WASD: 移動  U/O: X回転  J/L: Y回転  N/M: Z回転  +/-: スケール  R: リセット  Esc: 終了",
+            8.,
+            20.,
+            14.,
+            WHITE,
+        );
+        draw_text(
+            &format!(
+                "pos=({:.2}, {:.2})  rot=({:.1}°, {:.1}°, {:.1}°)  scale={:.0}",
+                pos_x,
+                pos_y,
+                rot_x.to_degrees(),
+                rot_y.to_degrees(),
+                rot_z.to_degrees(),
+                scale
+            ),
+            8.,
+            40.,
+            14.,
+            YELLOW,
+        );
+        draw_text(
+            &format!(
+                "animations: {}  (1-9で切替)",
+                if anim_names.is_empty() {
+                    "なし".to_string()
+                } else {
+                    anim_names.join(", ")
+                }
+            ),
+            8.,
+            60.,
+            14.,
+            GRAY,
+        );
 
         // アニメーション切り替え
         for i in 0..anim_names.len().min(9) {
             let key = [
-                KeyCode::Key1, KeyCode::Key2, KeyCode::Key3,
-                KeyCode::Key4, KeyCode::Key5, KeyCode::Key6,
-                KeyCode::Key7, KeyCode::Key8, KeyCode::Key9,
+                KeyCode::Key1,
+                KeyCode::Key2,
+                KeyCode::Key3,
+                KeyCode::Key4,
+                KeyCode::Key5,
+                KeyCode::Key6,
+                KeyCode::Key7,
+                KeyCode::Key8,
+                KeyCode::Key9,
             ][i];
             if is_key_pressed(key) {
                 model.play_animation_by_index(i);
             }
         }
 
-        if is_key_pressed(KeyCode::Escape) { break; }
+        if is_key_pressed(KeyCode::Escape) {
+            break;
+        }
 
         next_frame().await;
     }

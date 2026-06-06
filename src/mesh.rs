@@ -2,19 +2,19 @@ use miniquad::*;
 
 #[repr(C)]
 pub struct Vertex {
-    pub pos:     [f32; 3],
-    pub normal:  [f32; 3],
-    pub uv:      [f32; 2],
-    pub joints:  [f32; 4],
+    pub pos: [f32; 3],
+    pub normal: [f32; 3],
+    pub uv: [f32; 2],
+    pub joints: [f32; 4],
     pub weights: [f32; 4],
 }
 
 #[allow(dead_code)]
 pub struct GpuMesh {
     pub vertex_buffer: BufferId,
-    pub index_buffer:  BufferId,
-    pub index_count:   i32,
-    pub bindings:      Bindings,
+    pub index_buffer: BufferId,
+    pub index_count: i32,
+    pub bindings: Bindings,
 }
 
 impl GpuMesh {
@@ -43,7 +43,12 @@ impl GpuMesh {
             images: vec![texture],
         };
 
-        Self { vertex_buffer, index_buffer, index_count, bindings }
+        Self {
+            vertex_buffer,
+            index_buffer,
+            index_count,
+            bindings,
+        }
     }
 
     pub fn pipeline_layout() -> Vec<BufferLayout> {
@@ -52,10 +57,10 @@ impl GpuMesh {
 
     pub fn vertex_attributes() -> Vec<VertexAttribute> {
         vec![
-            VertexAttribute::new("a_pos",     VertexFormat::Float3),
-            VertexAttribute::new("a_normal",  VertexFormat::Float3),
-            VertexAttribute::new("a_uv",      VertexFormat::Float2),
-            VertexAttribute::new("a_joints",  VertexFormat::Float4),
+            VertexAttribute::new("a_pos", VertexFormat::Float3),
+            VertexAttribute::new("a_normal", VertexFormat::Float3),
+            VertexAttribute::new("a_uv", VertexFormat::Float2),
+            VertexAttribute::new("a_joints", VertexFormat::Float4),
             VertexAttribute::new("a_weights", VertexFormat::Float4),
         ]
     }

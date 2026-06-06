@@ -1,5 +1,5 @@
-use miniquad::*;
 use glam::Vec4;
+use miniquad::*;
 
 pub struct GpuMaterial {
     pub texture: Option<TextureId>,

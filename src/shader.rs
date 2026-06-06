@@ -66,18 +66,18 @@ pub fn meta() -> ShaderMeta {
         images: vec!["u_texture".to_string()],
         uniforms: UniformBlockLayout {
             uniforms: vec![
-                UniformDesc::new("u_model",        UniformType::Mat4),
-                UniformDesc::new("u_view_proj",    UniformType::Mat4),
+                UniformDesc::new("u_model", UniformType::Mat4),
+                UniformDesc::new("u_view_proj", UniformType::Mat4),
                 UniformDesc {
                     name: "u_bone_matrices".to_string(),
                     uniform_type: UniformType::Mat4,
                     array_count: MAX_BONES,
                 },
-                UniformDesc::new("u_skinned",      UniformType::Int1),
-                UniformDesc::new("u_base_color",   UniformType::Float4),
-                UniformDesc::new("u_light_dir",    UniformType::Float3),
-                UniformDesc::new("u_ambient",      UniformType::Float3),
-                UniformDesc::new("u_has_texture",  UniformType::Int1),
+                UniformDesc::new("u_skinned", UniformType::Int1),
+                UniformDesc::new("u_base_color", UniformType::Float4),
+                UniformDesc::new("u_light_dir", UniformType::Float3),
+                UniformDesc::new("u_ambient", UniformType::Float3),
+                UniformDesc::new("u_has_texture", UniformType::Int1),
             ],
         },
     }
@@ -87,12 +87,12 @@ pub fn meta() -> ShaderMeta {
 /// glam型ではなく生のf32配列を使う。
 #[repr(C)]
 pub struct Uniforms {
-    pub model:        [f32; 16],
-    pub view_proj:    [f32; 16],
+    pub model: [f32; 16],
+    pub view_proj: [f32; 16],
     pub bone_matrices: [[f32; 16]; MAX_BONES],
-    pub skinned:      i32,
-    pub base_color:   [f32; 4],
-    pub light_dir:    [f32; 3],
-    pub ambient:      [f32; 3],
-    pub has_texture:  i32,
+    pub skinned: i32,
+    pub base_color: [f32; 4],
+    pub light_dir: [f32; 3],
+    pub ambient: [f32; 3],
+    pub has_texture: i32,
 }

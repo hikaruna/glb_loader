@@ -3,10 +3,8 @@
 fn test_load_glb_files() {
     // assetsフォルダをプロジェクトルートから探す
     let manifest_dir = env!("CARGO_MANIFEST_DIR");
-    let model_path = std::path::Path::new(manifest_dir)
-        .join("assets/model.glb");
-    let animated_path = std::path::Path::new(manifest_dir)
-        .join("assets/animated.glb");
+    let model_path = std::path::Path::new(manifest_dir).join("assets/model.glb");
+    let animated_path = std::path::Path::new(manifest_dir).join("assets/animated.glb");
 
     assert!(model_path.exists(), "assets/model.glb not found");
     assert!(animated_path.exists(), "assets/animated.glb not found");
