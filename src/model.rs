@@ -141,7 +141,7 @@ impl GlbModel {
             rotation,
             position,
         );
-        self.draw_with_matrices(ctx, model_mat, view_proj);
+        self.draw_with_matrices(ctx, model_mat, view_proj, self.light_dir, self.ambient);
     }
 
     /// 2Dスプライトとして描画する。
@@ -158,17 +158,19 @@ impl GlbModel {
         screen_w: f32,
         screen_h: f32,
     ) {
-        // 正射影: ピクセル座標をそのままワールド単位として扱う
-        let view_proj = Mat4::orthographic_rh_gl(0., screen_w, screen_h, 0., -1000., 1000.);
+        // 正射影: top/bottom を入れ替えてY軸を上向きにする（ノーマルを壊さないため）
+        // left=0, right=w, bottom=h, top=0 → Y軸が下向きのピクセル座標系と一致
+        let view_proj = Mat4::orthographic_rh_gl(0., screen_w, 0., screen_h, -1000., 1000.);
 
-        // モデル行列: モデルのY軸は上向きだがスクリーンY軸は下向きなので scale.y を反転
+        // Y位置はピクセル座標（下向き）からワールド座標（上向き）に変換
         let model_mat = Mat4::from_scale_rotation_translation(
-            Vec3::new(scale.x, -scale.y, scale.z),
+            scale,
             rotation,
-            Vec3::new(x, y, 0.),
+            Vec3::new(x, screen_h - y, 0.),
         );
 
-        self.draw_with_matrices(ctx, model_mat, view_proj);
+        // ambient=1.0 でライティングを無効化。テクスチャの色をそのまま表示する
+        self.draw_with_matrices(ctx, model_mat, view_proj, self.light_dir, Vec3::ONE);
     }
 
     fn draw_with_matrices(
@@ -176,6 +178,8 @@ impl GlbModel {
         ctx:       &mut dyn RenderingBackend,
         model_mat: Mat4,
         view_proj: Mat4,
+        light_dir: Vec3,
+        ambient:   Vec3,
     ) {
         let anim_ref = self.state.playing
             .map(|i| (&self.animations[i], self.state.time));
@@ -197,15 +201,22 @@ impl GlbModel {
                 ([Mat4::IDENTITY; MAX_BONES], 0i32)
             };
 
+            let bone_mats_raw: [[f32; 16]; MAX_BONES] = {
+                let mut arr = [[0f32; 16]; MAX_BONES];
+                for (i, m) in bone_matrices.iter().enumerate() {
+                    arr[i] = m.to_cols_array();
+                }
+                arr
+            };
             let uniforms = Uniforms {
-                model:      model_mat,
-                view_proj,
-                bone_matrices,
+                model:        model_mat.to_cols_array(),
+                view_proj:    view_proj.to_cols_array(),
+                bone_matrices: bone_mats_raw,
                 skinned,
-                base_color: unit.material.base_color,
-                light_dir:  self.light_dir,
-                ambient:    self.ambient,
-                has_texture: unit.material.texture.is_some() as i32,
+                base_color:   unit.material.base_color.to_array(),
+                light_dir:    light_dir.to_array(),
+                ambient:      ambient.to_array(),
+                has_texture:  unit.material.texture.is_some() as i32,
             };
 
             ctx.apply_bindings(&unit.mesh.bindings);

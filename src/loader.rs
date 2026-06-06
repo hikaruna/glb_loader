@@ -123,7 +123,6 @@ fn load_document(
                 let texture_img = pbr.base_color_texture().and_then(|info| {
                     let img_idx = info.texture().source().index();
                     let img = &images[img_idx];
-                    // gltfはRgb8/Rgba8など複数フォーマットがある
                     let rgba = to_rgba8(img);
                     Some((img.width, img.height, rgba))
                 });

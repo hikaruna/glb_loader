@@ -68,7 +68,6 @@ pub fn meta() -> ShaderMeta {
             uniforms: vec![
                 UniformDesc::new("u_model",        UniformType::Mat4),
                 UniformDesc::new("u_view_proj",    UniformType::Mat4),
-                // 64 mat4 uniforms for bones
                 UniformDesc {
                     name: "u_bone_matrices".to_string(),
                     uniform_type: UniformType::Mat4,
@@ -84,14 +83,16 @@ pub fn meta() -> ShaderMeta {
     }
 }
 
+/// uniforms はSIMDパディングによるアライメント問題を避けるため
+/// glam型ではなく生のf32配列を使う。
 #[repr(C)]
 pub struct Uniforms {
-    pub model: glam::Mat4,
-    pub view_proj: glam::Mat4,
-    pub bone_matrices: [glam::Mat4; MAX_BONES],
-    pub skinned: i32,
-    pub base_color: glam::Vec4,
-    pub light_dir: glam::Vec3,
-    pub ambient: glam::Vec3,
-    pub has_texture: i32,
+    pub model:        [f32; 16],
+    pub view_proj:    [f32; 16],
+    pub bone_matrices: [[f32; 16]; MAX_BONES],
+    pub skinned:      i32,
+    pub base_color:   [f32; 4],
+    pub light_dir:    [f32; 3],
+    pub ambient:      [f32; 3],
+    pub has_texture:  i32,
 }
