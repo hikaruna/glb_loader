@@ -136,18 +136,52 @@ impl GlbModel {
         scale:     f32,
         view_proj: Mat4,
     ) {
-        let model = Mat4::from_scale_rotation_translation(
+        let model_mat = Mat4::from_scale_rotation_translation(
             Vec3::splat(scale),
             rotation,
             position,
         );
+        self.draw_with_matrices(ctx, model_mat, view_proj);
+    }
 
+    /// 2Dスプライトとして描画する。
+    /// - `x`, `y`  : 画面ピクセル座標（左上原点、Y下向き）
+    /// - `rotation`: 3軸クォータニオン（向きは `Quat::from_rotation_y(angle)` で指定）
+    /// - `scale`   : XYZ独立スケール（ピクセル/ワールド単位。`Vec3::splat(200.)` で等倍200px）
+    pub fn draw_sprite(
+        &self,
+        ctx:      &mut dyn RenderingBackend,
+        x:        f32,
+        y:        f32,
+        rotation: Quat,
+        scale:    Vec3,
+        screen_w: f32,
+        screen_h: f32,
+    ) {
+        // 正射影: ピクセル座標をそのままワールド単位として扱う
+        let view_proj = Mat4::orthographic_rh_gl(0., screen_w, screen_h, 0., -1000., 1000.);
+
+        // モデル行列: モデルのY軸は上向きだがスクリーンY軸は下向きなので scale.y を反転
+        let model_mat = Mat4::from_scale_rotation_translation(
+            Vec3::new(scale.x, -scale.y, scale.z),
+            rotation,
+            Vec3::new(x, y, 0.),
+        );
+
+        self.draw_with_matrices(ctx, model_mat, view_proj);
+    }
+
+    fn draw_with_matrices(
+        &self,
+        ctx:       &mut dyn RenderingBackend,
+        model_mat: Mat4,
+        view_proj: Mat4,
+    ) {
         let anim_ref = self.state.playing
             .map(|i| (&self.animations[i], self.state.time));
         let node_transforms = sample_node_transforms(&self.nodes, anim_ref);
 
         ctx.begin_default_pass(PassAction::Nothing);
-
         ctx.apply_pipeline(&self.pipeline);
 
         for unit in &self.units {
@@ -163,17 +197,15 @@ impl GlbModel {
                 ([Mat4::IDENTITY; MAX_BONES], 0i32)
             };
 
-            let has_texture = unit.material.texture.is_some() as i32;
-
             let uniforms = Uniforms {
-                model,
+                model:      model_mat,
                 view_proj,
                 bone_matrices,
                 skinned,
                 base_color: unit.material.base_color,
                 light_dir:  self.light_dir,
                 ambient:    self.ambient,
-                has_texture,
+                has_texture: unit.material.texture.is_some() as i32,
             };
 
             ctx.apply_bindings(&unit.mesh.bindings);
