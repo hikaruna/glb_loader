@@ -1,0 +1,29 @@
+[package]
+name = "glb_loader"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "glb_loader"
+path = "src/lib.rs"
+
+[dependencies]
+gltf = { version = "1", features = ["extras", "names", "utils"] }
+miniquad = "0.4"
+glam = "0.29"
+macroquad = { version = "0.4", optional = true }
+
+[dev-dependencies]
+macroquad = "0.4"
+
+[features]
+default = ["macroquad"]
+macroquad = ["dep:macroquad"]
+
+[[example]]
+name = "basic"
+path = "examples/basic.rs"
+
+[[example]]
+name = "animated"
+path = "examples/animated.rs"
