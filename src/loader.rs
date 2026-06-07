@@ -135,11 +135,11 @@ fn load_document(
                 let c = pbr.base_color_factor();
                 let base_color = Vec4::from(c);
 
-                let texture_img = pbr.base_color_texture().and_then(|info| {
+                let texture_img = pbr.base_color_texture().map(|info| {
                     let img_idx = info.texture().source().index();
                     let img = &images[img_idx];
                     let rgba = to_rgba8(img);
-                    Some((img.width, img.height, rgba))
+                    (img.width, img.height, rgba)
                 });
 
                 primitives.push(LoadedPrimitive {
@@ -174,7 +174,7 @@ fn load_document(
                             Channel::Translation(times, it.map(Vec3::from).collect(), interp)
                         }
                         ReadOutputs::Rotations(it) => {
-                            let quats = it.into_f32().map(|q| Quat::from_array(q)).collect();
+                            let quats = it.into_f32().map(Quat::from_array).collect();
                             Channel::Rotation(times, quats, interp)
                         }
                         ReadOutputs::Scales(it) => {

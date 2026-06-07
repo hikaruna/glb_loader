@@ -72,6 +72,12 @@ pub struct AnimationState {
     pub looping: bool,
 }
 
+impl Default for AnimationState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl AnimationState {
     pub fn new() -> Self {
         Self {
@@ -91,7 +97,7 @@ impl AnimationState {
             let anim = &animations[idx];
             self.time += dt;
             if self.looping && anim.duration > 0.0 {
-                self.time = self.time % anim.duration;
+                self.time %= anim.duration;
             }
         }
     }

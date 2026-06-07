@@ -9,6 +9,13 @@ pub struct GlbRenderer {
     pub(crate) pipeline: Pipeline,
 }
 
+#[cfg(feature = "macroquad")]
+impl Default for GlbRenderer {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl GlbRenderer {
     #[cfg(feature = "macroquad")]
     pub fn new() -> Self {
