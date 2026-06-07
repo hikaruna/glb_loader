@@ -9,6 +9,7 @@ Bevyを使わずにシンプルなゲームを作る際に、3Dモデルを簡�
 - ✅ **テクスチャ対応** — 埋め込みテクスチャの自動読み込み
 - ✅ **スケルタルアニメーション** — ボーン行列による骨アニメーション
 - ✅ **Lambert照明** — リアルタイム計算でそこそこな見た目
+- ✅ **2Dスプライト API** — 3Dモデルをピクセル座標で2Dスプライトのように描画
 - ✅ **WASM対応** — デスクトップ + ブラウザ両対応
 - ✅ **シンプルAPI** — わずか数行でモデルを表示できる
 
@@ -24,32 +25,41 @@ macroquad = "0.4"
 
 ## 使い方
 
-### 基本例（静的モデル）
+### 2Dスプライトとして表示する（推奨）
+
+3Dモデルを2Dゲームのスプライト代わりに使う用途です。
+`GlbSprite` に3D的な姿勢（向き・傾き）を持たせ、`draw_sprite()` でピクセル座標に配置します。
 
 ```rust
+use glam::{Quat, Vec2};
 use macroquad::prelude::*;
 
 #[macroquad::main("My Game")]
 async fn main() {
-    let model = glb_loader::GlbModel::load("assets/model.glb")
-        .expect("Failed to load model");
+    let renderer = glb_loader::GlbRenderer::new();
+    let asset = glb_loader::GlbAsset::load("assets/character.glb").unwrap();
+
+    let instance = glb_loader::GlbInstance::new(&asset);
+    let mut sprite = glb_loader::GlbSprite::new(instance);
 
     loop {
         clear_background(DARKGRAY);
 
-        let proj = Mat4::perspective_rh_gl(45f32.to_radians(), 
-            screen_width() / screen_height(), 0.1, 100.0);
-        let view = Mat4::look_at_rh(
-            vec3(0., 1.5, 3.0),
-            Vec3::ZERO,
-            Vec3::Y,
-        );
-        let view_proj = proj * view;
+        sprite.update(get_frame_time());
+
+        // 8方向の向きを Y軸回転で表現
+        sprite.rotation = Quat::from_rotation_y(std::f32::consts::PI); // 正面向き
 
         unsafe {
-            let ctx = macroquad::window::get_internal_gl()
-                .quad_context as *mut dyn miniquad::RenderingBackend;
-            model.draw(&mut *ctx, Vec3::ZERO, Quat::IDENTITY, 1.0, view_proj);
+            let ctx = macroquad::window::get_internal_gl().quad_context
+                as *mut dyn miniquad::RenderingBackend;
+            glb_loader::draw_sprite(
+                &renderer, &mut *ctx, &sprite,
+                screen_width() / 2.,   // x（ピクセル）
+                screen_height() * 0.8, // y（ピクセル）
+                0.0,                   // 画面内の傾き（Z軸回転）
+                Vec2::splat(200.),     // スケール（ピクセル/ワールド単位）
+            );
         }
 
         next_frame().await;
@@ -57,98 +67,180 @@ async fn main() {
 }
 ```
 
-### アニメーション例
+### 低レベル3D描画
+
+カメラや投影行列を自分で組んで、3D空間上に自由に配置する用途です。
 
 ```rust
-let mut model = glb_loader::GlbModel::load("assets/character.glb")?;
+use glam::{Mat4, Quat, Vec3};
+use macroquad::prelude::*;
+
+#[macroquad::main("My Game")]
+async fn main() {
+    let renderer = glb_loader::GlbRenderer::new();
+    let asset = glb_loader::GlbAsset::load("assets/character.glb").unwrap();
+    let instance = glb_loader::GlbInstance::new(&asset);
+
+    loop {
+        clear_background(DARKGRAY);
+
+        let proj = Mat4::perspective_rh_gl(45f32.to_radians(),
+            screen_width() / screen_height(), 0.1, 100.0);
+        let view = Mat4::look_at_rh(
+            Vec3::new(0., 1.5, 3.0),
+            Vec3::ZERO,
+            Vec3::Y,
+        );
+
+        unsafe {
+            let ctx = macroquad::window::get_internal_gl().quad_context
+                as *mut dyn miniquad::RenderingBackend;
+            glb_loader::draw_model(
+                &renderer, &mut *ctx, &instance,
+                Vec3::ZERO,      // 位置
+                Quat::IDENTITY,  // 回転
+                Vec3::splat(1.), // スケール
+                proj * view,     // ビュー × プロジェクション行列
+            );
+        }
+
+        next_frame().await;
+    }
+}
+```
+
+### アニメーション
+
+```rust
+let instance = glb_loader::GlbInstance::new(&asset);
+let mut sprite = glb_loader::GlbSprite::new(instance);
 
 // アニメーション名で再生
-model.play_animation("Walk");
+sprite.play("Walk");
 
 // または番号で再生
-model.play_animation_by_index(0);
+sprite.instance.play_animation_by_index(0);
 
 // 毎フレーム更新
-model.update(dt);
+sprite.update(dt);
 
 // アニメーション一覧を取得
-let names = model.animation_names();
+let names = sprite.instance.animation_names();
+```
+
+### 同じモデルを複数体表示
+
+`GlbAsset` は共有データなので、`GlbInstance` / `GlbSprite` を複数作っても
+メッシュ・テクスチャのロードは1回だけです。
+
+```rust
+let renderer = glb_loader::GlbRenderer::new();
+let asset = glb_loader::GlbAsset::load("assets/character.glb").unwrap();
+
+let mut sprite_a = glb_loader::GlbSprite::new(glb_loader::GlbInstance::new(&asset));
+let mut sprite_b = glb_loader::GlbSprite::new(glb_loader::GlbInstance::new(&asset));
+
+sprite_a.play("Walk");
+sprite_b.play("Idle");
 ```
 
 ## サンプル実行
 
 ```bash
-# 静的モデル表示
-cargo run --example basic
-
-# アニメーション再生（1-9キーで切り替え）
-cargo run --example animated
+cargo run --example humanoid
 ```
 
-※ `assets/model.glb` と `assets/animated.glb` は自動ダウンロード済み
+操作: WASD=移動、J/L=振り向き、U/O=お辞儀、N/M=傾き、+/-=スケール、R=リセット
 
 ## ファイル構成
 
-| ファイル | 役割 |
-|---|---|
-| `src/loader.rs` | GLB/GLTFパース（gltfクレート） |
-| `src/shader.rs` | GLSL 100シェーダー（Lambert + スキニング） |
-| `src/mesh.rs` | GPU頂点バッファ・インデックスバッファ |
-| `src/material.rs` | テクスチャ・色設定 |
-| `src/animation.rs` | スケルタルアニメーション補間 |
-| `src/model.rs` | `GlbModel` — 公開API |
-| `examples/basic.rs` | 静的モデル表示サンプル |
-| `examples/animated.rs` | アニメーション再生サンプル |
-
-## GLBモデルの入手
-
-[Sketchfab](https://sketchfab.com)から無料のGLBモデルをダウンロード：
-1. 「Free」でフィルタ
-2. ファイル形式「Downloadable」を選択
-3. GLB形式をダウンロード
-4. `assets/` フォルダに配置
-
-**推奨モデル:**
-- [DamagedHelmet](https://sketchfab.com/models/e54b7c3fcb1a45e39e9118775782ebee) — テクスチャ付きサンプル
-- [Mixamo キャラクター](https://www.mixamo.com/) — アニメーション付きキャラクター
+| ファイル               | 役割                                                            |
+| ---------------------- | --------------------------------------------------------------- |
+| `src/renderer.rs`      | `GlbRenderer` — シェーダー・Pipeline（共通インフラ）            |
+| `src/asset.rs`         | `GlbAsset` — メッシュ・テクスチャ・ボーン・アニメ（共有データ） |
+| `src/instance.rs`      | `GlbInstance` — アニメ再生状態・ライト設定（個体ごと）          |
+| `src/sprite.rs`        | `GlbSprite` — 2D用ラッパー（3D姿勢を保持）                      |
+| `src/draw.rs`          | `draw_model()` / `draw_sprite()` — 描画自由関数                 |
+| `src/loader.rs`        | GLB/GLTFパース（gltfクレート）                                  |
+| `src/shader.rs`        | GLSL 100シェーダー（Lambert + スキニング）                      |
+| `src/mesh.rs`          | GPU頂点バッファ・インデックスバッファ                           |
+| `src/material.rs`      | テクスチャ・色設定                                              |
+| `src/animation.rs`     | スケルタルアニメーション補間                                    |
+| `examples/humanoid.rs` | 2Dスプライト表示サンプル（REDACTED）                            |
 
 ## API リファレンス
 
-### GlbModel
+### GlbRenderer
 
 ```rust
-// ロード
+// macroquad使用時（ctxを自動取得）
+pub fn new() -> Self
+```
+
+### GlbAsset
+
+```rust
 pub fn load(path: &str) -> GlbResult<Self>
 pub fn load_bytes(data: &[u8]) -> GlbResult<Self>
+pub fn animation_names(&self) -> Vec<&str>
+```
 
-// アニメーション制御
+### GlbInstance
+
+```rust
+pub fn new(asset: &GlbAsset) -> Self
 pub fn play_animation(&mut self, name: &str)
 pub fn play_animation_by_index(&mut self, index: usize)
 pub fn animation_names(&self) -> Vec<&str>
 pub fn update(&mut self, dt: f32)
 
-// 描画
-pub fn draw(
-    &self,
-    ctx: &mut dyn RenderingBackend,
-    position: Vec3,
-    rotation: Quat,
-    scale: f32,
-    view_proj: Mat4,
-)
-
-// ライティング設定
-pub light_dir: Vec3    // 光源方向
-pub ambient: Vec3      // 環境光
+pub light_dir: Vec3  // 光源方向（デフォルト: 右上前方）
+pub ambient: Vec3    // 環境光（デフォルト: 0.25、Vec3::ONE でライティング無効）
 ```
 
-## ライティングのカスタマイズ
+### GlbSprite
 
 ```rust
-let mut model = GlbModel::load("assets/model.glb")?;
-model.light_dir = Vec3::new(1., -1., 1.).normalize();
-model.ambient = Vec3::splat(0.3);  // 環境光強度
+pub fn new(instance: GlbInstance) -> Self  // ambient=1.0（フラット表示）に設定
+pub fn play(&mut self, name: &str)
+pub fn update(&mut self, dt: f32)
+
+pub instance: GlbInstance  // 直接アクセス可能
+pub rotation: Quat          // 3D的な向き（デフォルト: 正面）
+pub scale: Vec3             // 3D的なスケール（デフォルト: Vec3::ONE）
 ```
+
+### 描画関数
+
+```rust
+// 2Dスプライト描画（ピクセル座標）
+pub fn draw_sprite(
+    renderer: &GlbRenderer,
+    ctx: &mut dyn RenderingBackend,
+    sprite: &GlbSprite,
+    x: f32, y: f32,      // 画面ピクセル座標（左上原点）
+    angle: f32,           // 画面内のZ軸回転
+    scale_xy: Vec2,       // 画面スケール（ピクセル/ワールド単位）
+)
+
+// 低レベル3D描画（view_projを自分で組む）
+pub fn draw_model(
+    renderer: &GlbRenderer,
+    ctx: &mut dyn RenderingBackend,
+    instance: &GlbInstance,
+    position: Vec3,
+    rotation: Quat,
+    scale: Vec3,
+    view_proj: Mat4,
+)
+```
+
+## GLBモデルの入手
+
+1. GLB形式をダウンロード
+2. `assets/` フォルダに配置
+
+VRM形式（`.vrm`）は拡張子を `.glb` に変更するだけで読み込めます。
 
 ## 制限事項
 
@@ -166,9 +258,3 @@ model.ambient = Vec3::splat(0.3);  // 環境光強度
 ## ライセンス
 
 MIT
-
-## 参考
-
-- [glTF Specification](https://www.khronos.org/gltf/)
-- [Macroquad Documentation](https://macroquad.rs/)
-- [glTF Sample Models](https://github.com/KhronosGroup/glTF-Sample-Models)
