@@ -146,11 +146,20 @@ sprite_b.play("Idle");
 
 ## サンプル実行
 
+`assets/humanoid.glb` として GLB ファイルを配置してから：
+
 ```bash
 cargo run --example humanoid
 ```
 
-操作: WASD=移動、J/L=振り向き、U/O=お辞儀、N/M=傾き、+/-=スケール、R=リセット
+**操作:**
+- WASD: 移動
+- J/L: 振り向き（Y軸回転）
+- U/O: お辞儀（X軸回転）
+- N/M: 傾き（Z軸回転）
+- +/-: スケール変更
+- R: リセット
+- Esc: 終了
 
 ## ファイル構成
 
