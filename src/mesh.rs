@@ -22,7 +22,6 @@ impl GpuMesh {
         ctx: &mut dyn RenderingBackend,
         vertices: Vec<Vertex>,
         indices: Vec<u32>,
-        _pipeline: &Pipeline,
         texture: TextureId,
     ) -> Self {
         let vertex_buffer = ctx.new_buffer(
